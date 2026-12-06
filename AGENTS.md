@@ -57,7 +57,7 @@ keys in `.env`.
 - The root `npm test` runs `npm run check:pins`; there are no unit tests. A
   single check is the same command: the pin check is the whole suite.
 - Per sub-project: `npm run lint` (`yuno-react` only), `npm run build` to
-  typecheck, `npm test` (`yuno-angular`, `ng test`). `v2/clients/react`:
+  typecheck, `npm test` (`yuno-angular`, runs `ng build`: it has no spec files). `v2/clients/react`:
   `npm run build` (`tsc -b`). There are no e2e tests.
 - Dependency fixes: `npm audit` in the affected sub-project must report 0
   vulnerabilities.
