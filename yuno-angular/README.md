@@ -16,7 +16,7 @@ Run `ng build` to build the project. The build artifacts will be stored in the `
 
 ## Running unit tests
 
-Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.io).
+There are no unit tests yet. `npm test` runs `ng build`, which typechecks and compiles the demo. Once a `*.spec.ts` file exists under `src/`, run `ng test` to execute it via [Karma](https://karma-runner.github.io).
 
 ## Running end-to-end tests
 
