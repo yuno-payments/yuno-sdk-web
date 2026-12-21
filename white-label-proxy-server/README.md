@@ -34,7 +34,7 @@ traffic upstream, which is what exercises the white-label code paths end-to-end.
 | `/icons/*`, `/css/*`, `/brands/*`, `/c2p/*`, `/wallets/*`, `/fonts/*` | `SDK_STATIC_UPSTREAM` (`sdk.prod.y.uno`)  |
 | `/sdk-web/*`, `/flags/*`, bare brand images (`/Visa.png`, …) | `SDK_ICONS_UPSTREAM` (`icons.prod.y.uno`) |
 | `/sdk-static-bundles-ms/*` (SDK font stylesheet and files, Forter / Riskified SRI scripts) | `SDK_STATIC_BUNDLES_UPSTREAM` (`prod.y.uno`) |
-| `/braintree-webhook/v1/three-d-secure/*`, `/orbital-webhook/v1/threeds/*`, `/opayo-webhook/v1/3ds/*` (GET and form POST) | `PROVIDER_3DS_UPSTREAM` (`prod.y.uno`) |
+| `/braintree-webhook/v1/three-d-secure/*`, `/orbital-webhook/v1/threeds/*`, `/opayo-webhook/v1/3ds/*`, `/chasemob-webhook/v1/threeds/*` (GET and form POST) | `PROVIDER_3DS_UPSTREAM` (`prod.y.uno`) |
 | Everything else (GET/HEAD)                             | `SDK_UPSTREAM`                         |
 
 > **Checkout CRA bundle vs. SDK bare images:** the checkout app's `/static/(js|css|media)/*` and root public
@@ -72,7 +72,7 @@ carry it.
 | 7 | `/icons/*`, `/css/*`, `/brands/*`, `/c2p/*` | `sdk.prod.y.uno` | always |
 | 8 | `/wallets/*` (Samsung Pay PT button), `/fonts/*` (Checkout Builder custom fonts) | `sdk.prod.y.uno` | SDK builds with CORECM-20136 |
 | 9 | `/sdk-web/*`, `/flags/*`, bare brand images (`/Visa.png`, …) | `icons.prod.y.uno` | always |
-| 10 | `/braintree-webhook/v1/three-d-secure/*`, `/orbital-webhook/v1/threeds/*`, `/opayo-webhook/v1/3ds/*` (GET and form POST) | `<env>.y.uno` (`prod.y.uno` in production) | provider 3DS, SDK builds with SDF13-020 |
+| 10 | `/braintree-webhook/v1/three-d-secure/*`, `/orbital-webhook/v1/threeds/*`, `/opayo-webhook/v1/3ds/*`, `/chasemob-webhook/v1/threeds/*` (GET and form POST) | `<env>.y.uno` (`prod.y.uno` in production) | provider 3DS, SDK builds with SDF13-020 |
 | 11 | `/v<major.minor>/*` (SDK bundle and chunks) and anything else | `sdk-web[.<env>].y.uno` | always |
 
 - **CORS:** fonts (`/sdk-static-bundles-ms/*`, `/fonts/*`) and the SRI scripts are fetched in CORS mode from the
@@ -216,7 +216,7 @@ Copy `.env.example` to `.env` and adjust. Yuno hostnames follow two conventions:
 | `SDK_STATIC_UPSTREAM`| Static assets (`/icons`, `/css`, `/brands`, `/c2p`, `/wallets`, `/fonts`) | `https://sdk.prod.y.uno`   | `https://sdk.prod.y.uno`                 | `https://sdk.prod.y.uno`             |
 | `SDK_ICONS_UPSTREAM` | Icon assets (`/sdk-web`, `/flags`, `/*.png`)  | `https://icons.prod.y.uno`       | `https://icons.prod.y.uno`               | `https://icons.prod.y.uno`           |
 | `SDK_STATIC_BUNDLES_UPSTREAM` | Fonts, Forter, Riskified SRI (`/sdk-static-bundles-ms/*`) | `https://prod.y.uno`    | `https://staging.y.uno`                  | `https://staging.y.uno`              |
-| `PROVIDER_3DS_UPSTREAM` | Provider 3DS pages (Braintree, Orbital, Opayo); NO `api-` prefix | `https://prod.y.uno` | `https://staging.y.uno` | `https://dev.y.uno` |
+| `PROVIDER_3DS_UPSTREAM` | Provider 3DS pages (Braintree, Orbital, Opayo, Chase); NO `api-` prefix | `https://prod.y.uno` | `https://staging.y.uno` | `https://dev.y.uno` |
 | `BACKEND_URL`        | SDK API (`/v1/*`, `/v2/*`)                    | `https://api.y.uno`              | `https://api-staging.y.uno`              | `https://api-dev.y.uno`              |
 | `BACKEND_WS_URL`     | WebSocket upgrades                            | `https://prod.y.uno`             | `https://staging.y.uno`                  | `https://dev.y.uno`                  |
 | `SDK_MAIN_JS`        | Override the injected main.js path (leave unset) | `/v1.10/main.js`              | `/v1.10/main.js`                         | `/v1.10/main.js`                     |

@@ -44,9 +44,9 @@ Single file: `server.js`. Routes are registered in this order (order matters):
    asset/API/WS requests. Empty = root mount. Applied to WS upgrades too. The injected `__SDK_MAIN_JS__` is
    prefixed with `BASE_PATH`.
 1. **Provider 3DS pages**: `app.get` / `app.post(PROVIDER_3DS_RE, forwardToProvider3ds)` → `PROVIDER_3DS_UPSTREAM`
-   for the 3DS paths of `braintree-webhook`, `orbital-webhook` and `opayo-webhook`. Uses `http-proxy`, so the
-   bank's form POST is streamed and redirects go back to the browser. Must stay before the JSON parser. Then the
-   JSON body parser + permissive CORS middleware (echoes caller origin, strips upstream CORS).
+   for the 3DS paths of `braintree-webhook`, `orbital-webhook`, `opayo-webhook` and `chasemob-webhook`. Uses
+   `http-proxy`, so the bank's form POST is streamed and redirects go back to the browser. Must stay before the
+   JSON parser. Then the JSON body parser + permissive CORS middleware (echoes caller origin, strips upstream CORS).
 2. Local routes: `/` (landing), `/static/*`, `/whitelabel-info`.
 3. **Backend pass-through**: `app.all('/v1/*' | '/v2/*', forwardToBackend)` → `BACKEND_URL`, and
    `app.all('/checkout-bff/*', forwardToCheckoutBff)` → `CHECKOUT_BFF_UPSTREAM`. Both share `forwardHttp`

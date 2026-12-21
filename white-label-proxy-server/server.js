@@ -47,8 +47,8 @@ const CHECKOUT_UPSTREAM = (process.env.CHECKOUT_UPSTREAM || 'https://checkout.sa
 // Always `<env>.y.uno` (no `api-` prefix): sandbox.y.uno, prod.y.uno, …
 const CHECKOUT_BFF_UPSTREAM = (process.env.CHECKOUT_BFF_UPSTREAM || 'https://sandbox.y.uno').replace(/\/$/, '')
 // Provider services that host a 3DS challenge page or its return route
-// (braintree-webhook, orbital-webhook, opayo-webhook). Always `<env>.y.uno`,
-// no `api-` prefix.
+// (braintree-webhook, orbital-webhook, opayo-webhook, chasemob-webhook). Always
+// `<env>.y.uno`, no `api-` prefix.
 const PROVIDER_3DS_UPSTREAM = (process.env.PROVIDER_3DS_UPSTREAM || 'https://prod.y.uno').replace(/\/$/, '')
 // Optional sub-path this proxy is "mounted" under, mirroring a partner gateway
 // served from e.g. https://host/hosted-payment-methods/hosted-payment-form/orchestrator.
@@ -87,7 +87,7 @@ const SDK_STATIC_BUNDLES_RE = /^\/sdk-static-bundles-ms\//
 const ROOT_IMAGE_RE = /^\/[^/]+\.(?:png|svg|jpe?g|gif|webp)(?:\?.*)?$/i
 // Provider 3DS pages and return routes. Only these paths: the same services have
 // other routes a partner host must not expose.
-const PROVIDER_3DS_RE = /^\/(?:braintree-webhook\/v1\/three-d-secure|orbital-webhook\/v1\/threeds|opayo-webhook\/v1\/3ds)\//
+const PROVIDER_3DS_RE = /^\/(?:braintree-webhook\/v1\/three-d-secure|(?:orbital|chasemob)-webhook\/v1\/threeds|opayo-webhook\/v1\/3ds)\//
 // sdk-checkout react-router routes (all serve the SPA index.html): /payment,
 // /payment/status, /enroll.
 const CHECKOUT_ROUTE_RE = /^\/(?:payment|enroll)(?:\/[^?]*)?$/
@@ -481,7 +481,7 @@ detectSdkMainJs().finally(() => {
     console.log(` SDK static asset: ${SDK_STATIC_UPSTREAM}  (/icons, /css, /brands, /c2p, /wallets, /fonts)`)
     console.log(` SDK icons asset : ${SDK_ICONS_UPSTREAM}  (/sdk-web, /flags, /*.png)`)
     console.log(` SDK fonts       : ${SDK_STATIC_BUNDLES_UPSTREAM}  (/sdk-static-bundles-ms)`)
-    console.log(` Provider 3DS    : ${PROVIDER_3DS_UPSTREAM}  (Braintree, Orbital and Opayo 3DS paths)`)
+    console.log(` Provider 3DS    : ${PROVIDER_3DS_UPSTREAM}  (Braintree, Orbital, Opayo and Chase 3DS paths)`)
     console.log(` SDK main.js     : ${sdkMainJsPath}`)
     console.log(` Checkout app    : ${CHECKOUT_UPSTREAM}  (/payment, /enroll, /static)`)
     console.log(` Checkout BFF    : ${CHECKOUT_BFF_UPSTREAM}  (/checkout-bff/*)`)
