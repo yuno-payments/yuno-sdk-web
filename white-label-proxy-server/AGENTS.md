@@ -43,7 +43,10 @@ Single file: `server.js`. Routes are registered in this order (order matters):
    partner gateway mounted under a sub-path (e.g. `…/orchestrator`); the SDK preserves that prefix on all
    asset/API/WS requests. Empty = root mount. Applied to WS upgrades too. The injected `__SDK_MAIN_JS__` is
    prefixed with `BASE_PATH`.
-1. JSON body parser + permissive CORS middleware (echoes caller origin, strips upstream CORS).
+1. **Provider 3DS pages**: `app.get` / `app.post(PROVIDER_3DS_RE, forwardToProvider3ds)` → `PROVIDER_3DS_UPSTREAM`
+   for the 3DS paths of `braintree-webhook`, `orbital-webhook` and `opayo-webhook`. Uses `http-proxy`, so the
+   bank's form POST is streamed and redirects go back to the browser. Must stay before the JSON parser. Then the
+   JSON body parser + permissive CORS middleware (echoes caller origin, strips upstream CORS).
 2. Local routes: `/` (landing), `/static/*`, `/whitelabel-info`.
 3. **Backend pass-through**: `app.all('/v1/*' | '/v2/*', forwardToBackend)` → `BACKEND_URL`, and
    `app.all('/checkout-bff/*', forwardToCheckoutBff)` → `CHECKOUT_BFF_UPSTREAM`. Both share `forwardHttp`
@@ -98,6 +101,9 @@ against a non-Yuno origin.
   For the same reason `forwardHttp` drops every `access-control-*` header from backend responses and
   `proxyToUpstream` copies only an allowlist (`content-type`, `cache-control`, `etag`, `last-modified`) — don't
   pass upstream CORS headers through.
+- **Never follow a redirect of a provider 3DS page** (and don't use node-fetch there: with `redirect: 'manual'` it
+  turns a relative `Location` into an absolute `*.y.uno` one). Add a provider by its exact 3DS prefix in
+  `PROVIDER_3DS_RE`, never the whole service.
 - **`HOP_BY_HOP` headers** are filtered both ways. Don't add `content-length` to a manual copy without
   re-stripping it — node-fetch sets it itself.
 - **The version normalizer** only touches `SDK_UPSTREAM` paths. Card and 3DS upstreams handle their own

@@ -46,6 +46,10 @@ const CHECKOUT_UPSTREAM = (process.env.CHECKOUT_UPSTREAM || 'https://checkout.sa
 // the BASE_PATH strip the proxy sees /checkout-bff/* and forwards it here.
 // Always `<env>.y.uno` (no `api-` prefix): sandbox.y.uno, prod.y.uno, …
 const CHECKOUT_BFF_UPSTREAM = (process.env.CHECKOUT_BFF_UPSTREAM || 'https://sandbox.y.uno').replace(/\/$/, '')
+// Provider services that host a 3DS challenge page or its return route
+// (braintree-webhook, orbital-webhook, opayo-webhook). Always `<env>.y.uno`,
+// no `api-` prefix.
+const PROVIDER_3DS_UPSTREAM = (process.env.PROVIDER_3DS_UPSTREAM || 'https://prod.y.uno').replace(/\/$/, '')
 // Optional sub-path this proxy is "mounted" under, mirroring a partner gateway
 // served from e.g. https://host/hosted-payment-methods/hosted-payment-form/orchestrator.
 // Since CORECM-17664 the SDK preserves this prefix on every asset/API/WS request
@@ -81,6 +85,9 @@ const SDK_STATIC_BUNDLES_RE = /^\/sdk-static-bundles-ms\//
 // Bare brand images at the root (e.g. /Visa.png, /boleto_logosimbolo.png) live
 // on icons.prod.y.uno. `?react` and other queries are tolerated.
 const ROOT_IMAGE_RE = /^\/[^/]+\.(?:png|svg|jpe?g|gif|webp)(?:\?.*)?$/i
+// Provider 3DS pages and return routes. Only these paths: the same services have
+// other routes a partner host must not expose.
+const PROVIDER_3DS_RE = /^\/(?:braintree-webhook\/v1\/three-d-secure|orbital-webhook\/v1\/threeds|opayo-webhook\/v1\/3ds)\//
 // sdk-checkout react-router routes (all serve the SPA index.html): /payment,
 // /payment/status, /enroll.
 const CHECKOUT_ROUTE_RE = /^\/(?:payment|enroll)(?:\/[^?]*)?$/
@@ -166,6 +173,30 @@ app.use((req, res, next) => {
   next()
 })
 
+// ---- provider 3DS pages (to PROVIDER_3DS_UPSTREAM) -------------------------
+//
+// Browser navigations inside the challenge frame, not API calls. http-proxy
+// streams them, so the bank's form POST arrives as sent and a redirect goes back
+// to the browser instead of being followed here. Registered before the JSON
+// parser, which would consume the body.
+
+const provider3dsProxy = httpProxy.createProxyServer({ target: PROVIDER_3DS_UPSTREAM, changeOrigin: true })
+
+provider3dsProxy.on('proxyReq', (proxyReq) => proxyReq.removeHeader('cookie'))
+provider3dsProxy.on('proxyRes', (proxyRes) => {
+  proxyRes.headers['x-white-label-proxy'] = 'provider-3ds'
+})
+provider3dsProxy.on('error', (err, req, res) => {
+  console.error(`[provider-3ds-proxy] ${req.method} →`, err.message)
+  if (!res.headersSent) res.writeHead(502, { 'content-type': 'text/plain' })
+  res.end('Provider 3DS upstream error')
+})
+
+const forwardToProvider3ds = (req, res) => provider3dsProxy.web(req, res)
+
+app.get(PROVIDER_3DS_RE, forwardToProvider3ds)
+app.post(PROVIDER_3DS_RE, forwardToProvider3ds)
+
 app.use(express.json({ limit: '5mb' }))
 
 // Permissive CORS: echo the caller's origin (so credentialed requests work)
@@ -220,6 +251,7 @@ app.get('/whitelabel-info', (_req, res) => {
     sdkStaticUpstream: SDK_STATIC_UPSTREAM,
     sdkIconsUpstream: SDK_ICONS_UPSTREAM,
     sdkStaticBundlesUpstream: SDK_STATIC_BUNDLES_UPSTREAM,
+    provider3dsUpstream: PROVIDER_3DS_UPSTREAM,
     sdkMainJsPath,
   })
 })
@@ -449,6 +481,7 @@ detectSdkMainJs().finally(() => {
     console.log(` SDK static asset: ${SDK_STATIC_UPSTREAM}  (/icons, /css, /brands, /c2p, /wallets, /fonts)`)
     console.log(` SDK icons asset : ${SDK_ICONS_UPSTREAM}  (/sdk-web, /flags, /*.png)`)
     console.log(` SDK fonts       : ${SDK_STATIC_BUNDLES_UPSTREAM}  (/sdk-static-bundles-ms)`)
+    console.log(` Provider 3DS    : ${PROVIDER_3DS_UPSTREAM}  (Braintree, Orbital and Opayo 3DS paths)`)
     console.log(` SDK main.js     : ${sdkMainJsPath}`)
     console.log(` Checkout app    : ${CHECKOUT_UPSTREAM}  (/payment, /enroll, /static)`)
     console.log(` Checkout BFF    : ${CHECKOUT_BFF_UPSTREAM}  (/checkout-bff/*)`)
