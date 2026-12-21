@@ -288,6 +288,7 @@ const HOP_BY_HOP = new Set([
   'transfer-encoding',
   'upgrade',
   'content-length',
+  'content-encoding',
 ])
 
 function pickRequestHeaders(req) {
