@@ -34,6 +34,7 @@ traffic upstream, which is what exercises the white-label code paths end-to-end.
 | `/icons/*`, `/css/*`, `/brands/*`, `/c2p/*`, `/wallets/*`, `/fonts/*` | `SDK_STATIC_UPSTREAM` (`sdk.prod.y.uno`)  |
 | `/sdk-web/*`, `/flags/*`, bare brand images (`/Visa.png`, …) | `SDK_ICONS_UPSTREAM` (`icons.prod.y.uno`) |
 | `/sdk-static-bundles-ms/*` (SDK font stylesheet and files, Forter / Riskified SRI scripts) | `SDK_STATIC_BUNDLES_UPSTREAM` (`prod.y.uno`) |
+| `/braintree-webhook/v1/three-d-secure/*`, `/orbital-webhook/v1/threeds/*`, `/opayo-webhook/v1/3ds/*`, `/chasemob-webhook/v1/threeds/*` (GET and form POST) | `PROVIDER_3DS_UPSTREAM` (`prod.y.uno`) |
 | Everything else (GET/HEAD)                             | `SDK_UPSTREAM`                         |
 
 > **Checkout CRA bundle vs. SDK bare images:** the checkout app's `/static/(js|css|media)/*` and root public
@@ -71,7 +72,8 @@ carry it.
 | 7 | `/icons/*`, `/css/*`, `/brands/*`, `/c2p/*` | `sdk.prod.y.uno` | always |
 | 8 | `/wallets/*` (Samsung Pay PT button), `/fonts/*` (Checkout Builder custom fonts) | `sdk.prod.y.uno` | SDK builds with CORECM-20136 |
 | 9 | `/sdk-web/*`, `/flags/*`, bare brand images (`/Visa.png`, …) | `icons.prod.y.uno` | always |
-| 10 | `/v<major.minor>/*` (SDK bundle and chunks) and anything else | `sdk-web[.<env>].y.uno` | always |
+| 10 | `/braintree-webhook/v1/three-d-secure/*`, `/orbital-webhook/v1/threeds/*`, `/opayo-webhook/v1/3ds/*`, `/chasemob-webhook/v1/threeds/*` (GET and form POST) | `<env>.y.uno` (`prod.y.uno` in production) | provider 3DS, SDK builds with SDF13-020 |
+| 11 | `/v<major.minor>/*` (SDK bundle and chunks) and anything else | `sdk-web[.<env>].y.uno` | always |
 
 - **CORS:** fonts (`/sdk-static-bundles-ms/*`, `/fonts/*`) and the SRI scripts are fetched in CORS mode from the
   merchant page. The gateway must return `Access-Control-Allow-Origin` for the merchant origin:
@@ -92,6 +94,18 @@ carry it.
   `Cross-Origin-Opener-Policy` header to that response or to the merchant page, or the page cannot tell the SDK
   the shopper is back. Only GET reaches the page: it is static (the Yuno host answers 405 to a POST, this proxy
   404); providers that return with POST are bounced to a GET by the Yuno integration.
+- **Provider 3DS pages (SDK builds with SDF13-020):** for some providers Yuno hosts the page that opens the bank's
+  challenge, and the SDK now loads it through the partner base. Without rule 10 it falls to rule 11 and the
+  challenge does not open, so add the rule before upgrading the SDK.
+  - Forward GET and POST. The bank returns with an `application/x-www-form-urlencoded` POST: send the body as it
+    comes.
+  - Pass redirects (`302`, `303`) back to the browser. Do not follow them in the gateway.
+  - Keep the response headers, `Content-Security-Policy` and `Cache-Control: no-store` included, and never cache.
+  - Forward the shopper's `User-Agent`, `Accept` and `X-Forwarded-For`: the authentication uses the browser data.
+  - Forward only these paths, not the whole service.
+  - Known limit: this rule covers the page that opens the challenge. The way back still uses a Yuno host, and a
+    gateway mounted under a sub-path needs an update of the Braintree page first. Check with Yuno before you
+    upgrade the SDK.
 - **Reject `.` / `..` path segments** before forwarding (this proxy returns 400). Otherwise
   `/sdk-static-bundles-ms/../…` resolves to any path on the upstream, including the production API gateway.
 - **Fallback:** SDK builds with CORECM-20136 load the fraud scripts, the Samsung Pay PT button and Builder fonts
@@ -202,6 +216,7 @@ Copy `.env.example` to `.env` and adjust. Yuno hostnames follow two conventions:
 | `SDK_STATIC_UPSTREAM`| Static assets (`/icons`, `/css`, `/brands`, `/c2p`, `/wallets`, `/fonts`) | `https://sdk.prod.y.uno`   | `https://sdk.prod.y.uno`                 | `https://sdk.prod.y.uno`             |
 | `SDK_ICONS_UPSTREAM` | Icon assets (`/sdk-web`, `/flags`, `/*.png`)  | `https://icons.prod.y.uno`       | `https://icons.prod.y.uno`               | `https://icons.prod.y.uno`           |
 | `SDK_STATIC_BUNDLES_UPSTREAM` | Fonts, Forter, Riskified SRI (`/sdk-static-bundles-ms/*`) | `https://prod.y.uno`    | `https://staging.y.uno`                  | `https://staging.y.uno`              |
+| `PROVIDER_3DS_UPSTREAM` | Provider 3DS pages (Braintree, Orbital, Opayo, Chase); NO `api-` prefix | `https://prod.y.uno` | `https://staging.y.uno` | `https://dev.y.uno` |
 | `BACKEND_URL`        | SDK API (`/v1/*`, `/v2/*`)                    | `https://api.y.uno`              | `https://api-staging.y.uno`              | `https://api-dev.y.uno`              |
 | `BACKEND_WS_URL`     | WebSocket upgrades                            | `https://prod.y.uno`             | `https://staging.y.uno`                  | `https://dev.y.uno`                  |
 | `SDK_MAIN_JS`        | Override the injected main.js path (leave unset) | `/v1.10/main.js`              | `/v1.10/main.js`                         | `/v1.10/main.js`                     |
